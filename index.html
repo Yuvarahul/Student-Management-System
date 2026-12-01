@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Student Grade Manager</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap">
+<style>
+:root{--bg:#eef1f6;--surface:#fff;--ink:#14213d;--muted:#5b6578;--line:#d5dbe6;--accent:#e08a00;--accent-ink:#1a1200;--good:#1c7c4d;--bad:#b3261e;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1424;--surface:#18203a;--ink:#eaeefb;--muted:#9aa5c0;--line:#2c3657;--accent:#f5a623;--accent-ink:#1a1200;--good:#4cc38a;--bad:#ff7b72}}
+:root[data-theme="dark"]{--bg:#0e1424;--surface:#18203a;--ink:#eaeefb;--muted:#9aa5c0;--line:#2c3657;--accent:#f5a623;--accent-ink:#1a1200;--good:#4cc38a;--bad:#ff7b72}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1100px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:2rem;font-weight:800;margin:0 0 4px;letter-spacing:-.02em}
+h2{font-size:1.1rem;margin:0 0 12px}
+.sub{color:var(--muted);margin:0 0 20px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:16px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.stat b{display:block;font-size:1.6rem;font-weight:800}
+.stat span{color:var(--muted);font-size:.85rem}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;align-items:end}
+label{display:flex;flex-direction:column;font-size:.8rem;color:var(--muted);gap:4px}
+input{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);min-width:0}
+input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+button{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:8px 12px;border-radius:6px;cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+button.danger{color:var(--bad)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:720px}
+th,td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+th{font-size:.8rem;color:var(--muted);font-weight:600}
+td.actions{text-align:right}
+.g{display:inline-block;min-width:1.8em;text-align:center;font-weight:800;border-radius:4px;padding:0 6px}
+.g-A,.g-B{color:var(--good)}.g-F{color:var(--bad)}
+.dist{display:flex;gap:10px;align-items:flex-end;height:90px}
+.dist div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:.8rem;color:var(--muted)}
+.dist i{display:block;width:100%;background:var(--accent);border-radius:4px 4px 0 0;min-height:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.empty{padding:20px;text-align:center;color:var(--muted)}
+#card{display:none}
+#card.show{display:block}
+.rc h3{text-align:center;margin:0 0 12px;font-size:1.4rem}
+.rc table{min-width:0}
+.rc td:nth-child(2),.rc th:nth-child(2){text-align:right}
+.msg{color:var(--bad);font-size:.85rem;min-height:1.2em;margin-top:6px}
+@media print{body{background:#fff;color:#000}main>*:not(#card){display:none!important}#card{display:block!important;border:0}.noprint{display:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>Student grade manager</h1>
+<p class="sub">Add scores, see class results, and print a report card. Data stays in this browser.</p>
+
+<div class="stats" id="stats"></div>
+
+<section class="panel">
+  <h2 id="formTitle">Add a student</h2>
+  <form id="form">
+    <label>ID<input id="sid" required maxlength="10"></label>
+    <label>Name<input id="name" required maxlength="40"></label>
+    <div id="marksInputs" style="display:contents"></div>
+    <div style="display:flex;gap:8px"><button class="primary" type="submit" id="saveBtn">Add student</button><button type="button" id="cancelBtn" hidden>Cancel</button></div>
+  </form>
+  <div class="msg" id="msg"></div>
+</section>
+
+<section class="panel">
+  <div class="row"><h2>Students</h2>
+    <div><button id="sampleBtn">Load sample data</button> <button id="copyBtn">Copy JSON</button> <button id="pasteBtn">Import JSON</button></div>
+  </div>
+  <div class="scroll"><table><thead id="thead"></thead><tbody id="tbody"></tbody></table></div>
+</section>
+
+<section class="panel"><h2>Grade distribution</h2><div class="dist" id="dist"></div></section>
+
+<section class="panel" id="card"></section>
+</main>
+
+<script>
+const SUBJECTS=["Math","Science","English","History","Computer"];
+const PASS=40;
+let db=[];let editing=null;
+const $=id=>document.getElementById(id);
+
+function load(){try{db=JSON.parse(localStorage.getItem("students")||"[]")}catch(e){db=[]}}
+function save(){try{localStorage.setItem("students",JSON.stringify(db))}catch(e){}}
+
+function letter(p){return p>=90?["A",4]:p>=80?["B",3]:p>=70?["C",2]:p>=60?["D",1]:["F",0]}
+function calc(s){const total=SUBJECTS.reduce((a,k)=>a+s.marks[k],0);const pct=total/(SUBJECTS.length*100)*100;const[g,gpa]=letter(pct);return{total,pct,g,gpa}}
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function buildForm(){
+  $("marksInputs").innerHTML=SUBJECTS.map(s=>`<label>${s}<input type="number" min="0" max="100" step="1" required data-sub="${s}"></label>`).join("");
+  $("thead").innerHTML="<tr><th>ID</th><th>Name</th>"+SUBJECTS.map(s=>`<th>${s}</th>`).join("")+"<th>Total</th><th>%</th><th>Grade</th><th>GPA</th><th></th></tr>";
+}
+
+function render(){
+  const rows=db.map(s=>({s,r:calc(s)}));
+  $("tbody").innerHTML=rows.length?rows.map(({s,r})=>`<tr><td>${esc(s.id)}</td><td>${esc(s.name)}</td>`+SUBJECTS.map(k=>`<td>${s.marks[k]}</td>`).join("")+
+    `<td>${r.total}</td><td>${r.pct.toFixed(1)}</td><td><span class="g g-${r.g}">${r.g}</span></td><td>${r.gpa.toFixed(1)}</td>`+
+    `<td class="actions"><button data-act="card" data-id="${esc(s.id)}">Report</button> <button data-act="edit" data-id="${esc(s.id)}">Edit</button> <button class="danger" data-act="del" data-id="${esc(s.id)}">Delete</button></td></tr>`).join("")
+    :`<tr><td colspan="${SUBJECTS.length+7}" class="empty">No students yet. Add one above or load the sample data.</td></tr>`;
+  const pcts=rows.map(x=>x.r.pct);const n=pcts.length;
+  const avg=n?pcts.reduce((a,b)=>a+b,0)/n:0;
+  const top=n?rows.reduce((a,b)=>b.r.pct>a.r.pct?b:a):null;
+  const pass=n?100*pcts.filter(p=>p>=PASS).length/n:0;
+  const stat=(v,l)=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`;
+  $("stats").innerHTML=stat(n,"Students")+stat(n?avg.toFixed(1)+"%":"–","Class average")+stat(n?Math.max(...pcts).toFixed(1)+"%":"–","Highest"+(top?" ("+esc(top.s.name)+")":""))+stat(n?Math.min(...pcts).toFixed(1)+"%":"–","Lowest")+stat(n?pass.toFixed(0)+"%":"–","Pass rate");
+  const cnt={A:0,B:0,C:0,D:0,F:0};rows.forEach(x=>cnt[x.r.g]++);const mx=Math.max(1,...Object.values(cnt));
+  $("dist").innerHTML=Object.entries(cnt).map(([g,c])=>`<div>${c}<i style="height:${c/mx*70}%"></i>${g}</div>`).join("");
+}
+
+function showCard(id){
+  const s=db.find(x=>x.id===id);if(!s)return;const r=calc(s);
+  $("card").className="panel show rc";
+  $("card").innerHTML=`<div class="row noprint"><h2>Report card</h2><div><button class="primary" onclick="window.print()">Print or save as PDF</button> <button onclick="$('card').className='panel'">Close</button></div></div>
+  <h3>Report card</h3><p><b>${esc(s.name)}</b> (ID ${esc(s.id)})</p>
+  <table><thead><tr><th>Subject</th><th>Marks</th><th>Grade</th></tr></thead><tbody>`+
+  SUBJECTS.map(k=>`<tr><td>${k}</td><td>${s.marks[k]}/100</td><td>${letter(s.marks[k])[0]}</td></tr>`).join("")+
+  `<tr><td><b>Total</b></td><td><b>${r.total}/${SUBJECTS.length*100}</b></td><td></td></tr>
+  <tr><td>Percentage</td><td>${r.pct.toFixed(2)}%</td><td>${r.g}</td></tr>
+  <tr><td>GPA</td><td>${r.gpa.toFixed(1)} / 4.0</td><td></td></tr>
+  <tr><td>Result</td><td>${r.pct>=PASS?"Pass":"Fail"}</td><td></td></tr></tbody></table>`;
+  $("card").scrollIntoView({behavior:"smooth"});
+}
+
+function resetForm(){editing=null;$("form").reset();$("sid").disabled=false;$("formTitle").textContent="Add a student";$("saveBtn").textContent="Add student";$("cancelBtn").hidden=true}
+
+$("form").addEventListener("submit",e=>{
+  e.preventDefault();$("msg").textContent="";
+  const id=$("sid").value.trim().toUpperCase(),name=$("name").value.trim(),marks={};
+  for(const el of document.querySelectorAll("[data-sub]")){const v=Number(el.value);if(!Number.isInteger(v)||v<0||v>100){$("msg").textContent="Marks must be whole numbers from 0 to 100.";return}marks[el.dataset.sub]=v}
+  if(editing===null&&db.some(s=>s.id===id)){$("msg").textContent="ID "+id+" already exists. Use Edit on that row to change it.";return}
+  const rec={id,name,marks};
+  if(editing!==null)db[db.findIndex(s=>s.id===editing)]=rec;else db.push(rec);
+  save();render();resetForm();
+});
+$("cancelBtn").onclick=resetForm;
+
+$("tbody").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;const id=b.dataset.id;
+  if(b.dataset.act==="card")showCard(id);
+  if(b.dataset.act==="del"){if(confirm("Delete "+id+"?")){db=db.filter(s=>s.id!==id);save();render();$("card").className="panel"}}
+  if(b.dataset.act==="edit"){const s=db.find(x=>x.id===id);editing=id;$("sid").value=s.id;$("sid").disabled=true;$("name").value=s.name;
+    document.querySelectorAll("[data-sub]").forEach(el=>el.value=s.marks[el.dataset.sub]);
+    $("formTitle").textContent="Update "+s.name;$("saveBtn").textContent="Save changes";$("cancelBtn").hidden=false;$("form").scrollIntoView({behavior:"smooth"})}
+});
+
+$("sampleBtn").onclick=()=>{
+  const names=["Asha Raman","Karthik Iyer","Meera Nair","Imran Khan","Divya Menon","Arjun Das"];
+  names.forEach((n,i)=>{const id="S"+(101+i);if(db.some(s=>s.id===id))return;const marks={};SUBJECTS.forEach(k=>marks[k]=Math.floor(35+Math.random()*65));db.push({id,name:n,marks})});
+  save();render();
+};
+$("copyBtn").onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(db,null,2));$("msg").textContent="JSON copied to clipboard."}catch(e){$("msg").textContent="Copy was blocked by the browser."}};
+$("pasteBtn").onclick=()=>{
+  const t=prompt("Paste student JSON (replaces current data):");if(!t)return;
+  try{const d=JSON.parse(t);if(!Array.isArray(d))throw 0;db=d.filter(s=>s&&s.id&&s.name&&s.marks&&SUBJECTS.every(k=>Number.isInteger(s.marks[k])));save();render()}catch(e){$("msg").textContent="That JSON isn’t valid student data."}
+};
+
+buildForm();load();render();
+</script>
+</body>
+</html>
